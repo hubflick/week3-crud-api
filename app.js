@@ -5,6 +5,8 @@ app.use(express.json()); // Parse JSON bodies
 let todos = [
   { id: 1, task: 'Learn Node.js', completed: false },
   { id: 2, task: 'Build CRUD API', completed: false },
+  { id: 3, task:  'New Post',  completed: true},
+  { id: 4, task:  'Play Football',  completed: true},
 ];
 
 // GET All – Read
@@ -12,9 +14,32 @@ app.get('/todos', (req, res) => {
   res.status(200).json(todos); // Send array as JSON
 });
 
-// POST New – Create
+// GET Active – Bonus (must stay above /todos/:id)
+app.get('/todos/active', (req, res) => {
+  const active = todos.filter((t) => !t.completed);
+  res.status(200).json(active);
+});
+
+// GET Completed – Custom Read (must stay above /todos/:id)
+app.get('/todos/completed', (req, res) => {
+  const completed = todos.filter((t) => t.completed);
+  res.status(200).json(completed);
+});
+
+// GET One – Single Read
+app.get('/todos/:id', (req, res) => {
+  const todo = todos.find((t) => t.id === parseInt(req.params.id));
+  if (!todo) return res.status(404).json({ message: 'Todo not found' });
+  res.status(200).json(todo);
+});
+
+// POST New – Create (with validation)
 app.post('/todos', (req, res) => {
-  const newTodo = { id: todos.length + 1, ...req.body }; // Auto-ID
+  if (!req.body.task) {
+    return res.status(400).json({ error: 'task is required' });
+  }
+  const nextId = todos.length ? Math.max(...todos.map((t) => t.id)) + 1 : 1; // Auto-ID
+  const newTodo = { id: nextId, completed: false, ...req.body };
   todos.push(newTodo);
   res.status(201).json(newTodo); // Echo back
 });
@@ -37,12 +62,9 @@ app.delete('/todos/:id', (req, res) => {
   res.status(204).send(); // Silent success
 });
 
-app.get('/todos/completed', (req, res) => {
-  const completed = todos.filter((t) => t.completed);
-  res.json(completed); // Custom Read!
-});
-
+// Error handler
 app.use((err, req, res, next) => {
+  console.error(err);
   res.status(500).json({ error: 'Server error!' });
 });
 
